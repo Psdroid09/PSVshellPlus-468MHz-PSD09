@@ -61,6 +61,31 @@ int scePowerSetArmClockFrequency_patched(int clock)
 		if (clock > PSVS_CLOCK_MAGIC)
 			clock -= PSVS_CLOCK_MAGIC;
 
+		// Clear the intermediate-clock marker whenever a new CPU request is accepted.
+		psvsClockFrequencyUnlockProc(pid, (PsvsLockDevice)PSVS_468_MHZ_KEY);
+
+		if (clock == 468) {
+			// Prepare the standard 444 MHz power state before changing the ARM divider.
+			psvsClockFrequencyUnlockProc(pid, (PsvsLockDevice)PSVS_500_MHZ_KEY);
+			ret = TAI_NEXT(scePowerSetArmClockFrequency_patched, s_hookRef[5], 444);
+			if (ret != SCE_OK)
+				return ret;
+
+			if (scePervasiveArmClockSelect == NULL || s_injectId[0] < 0)
+				return SCE_KERNEL_ERROR_INVALID_ARGUMENT;
+
+			// RaanGi documents 468 MHz with ARM selector (9, 15).
+			ret = scePervasiveArmClockSelect(9, 15);
+			if (ret == SCE_OK) {
+				ret = psvsClockFrequencyLockProc(pid, (PsvsLockDevice)PSVS_468_MHZ_KEY);
+			}
+			if (ret != SCE_OK) {
+				// Do not leave an untracked overclock after a failed request.
+				TAI_NEXT(scePowerSetArmClockFrequency_patched, s_hookRef[5], 444);
+			}
+			return ret;
+		}
+
 		if (clock == 500) {
 			//First set to 444 to disable auto clockdown 
 			TAI_NEXT(scePowerSetArmClockFrequency_patched, s_hookRef[5], 444);

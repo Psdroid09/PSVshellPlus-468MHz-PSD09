@@ -20,3 +20,9 @@ ur0:tai/PSVshellPlus_Shell.suprx
 
 ## Credits
 Original [PSVshell](https://github.com/Electry/PSVshell) plugin by Electry - HUD layout
+
+
+## PSD09: 468 MHz CPU option (development branch)
+Adds an intermediate manual ARM clock between 444 and 500 MHz. Other clock tables and the original UI/profile format are unchanged. Hardware selector parameters referenced from [RaanGi/PSVshell](https://github.com/RaanGi/PSVshell/blob/master/src/oc.c); original PSVshellPlus by GrapheneCt remains MIT licensed.
+
+**Not yet compiled or hardware-tested.** Requires the original PSVshellPlus build environment (Sony SDK/PAF). The displayed 468 MHz is a software state marker after a successful selector request, not independent hardware measurement. Verify physical frequency, 444/468/500 transitions, profile reload, app switching, suspend/resume and CapUnlocker compatibility on firmware 3.60 before release. Do not load alongside another PSVshell variant.
