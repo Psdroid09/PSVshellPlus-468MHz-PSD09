@@ -78,6 +78,8 @@ int scePowerSetArmClockFrequency_patched(int clock)
 			ret = scePervasiveArmClockSelect(9, 15);
 			if (ret == SCE_OK) {
 				ret = psvsClockFrequencyLockProc(pid, (PsvsLockDevice)PSVS_468_MHZ_KEY);
+				if (ret == SCE_OK && !psvsClockFrequencyIsLockedProc(pid, (PsvsLockDevice)PSVS_468_MHZ_KEY))
+					ret = SCE_KERNEL_ERROR_INVALID_ARGUMENT;
 			}
 			if (ret != SCE_OK) {
 				// Do not leave an untracked overclock after a failed request.
