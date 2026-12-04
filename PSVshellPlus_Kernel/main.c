@@ -54,61 +54,49 @@ DISPLAY_HOOK_RET:
 
 int scePowerSetArmClockFrequency_patched(int clock)
 {
-	SceInt32 ret = SCE_OK;
+	SceInt32 ret;
 	SceUID pid = s_reqPid;
+	const PsvsLockDevice intermediate = (PsvsLockDevice)PSVS_468_MHZ_KEY;
 
-	if (!psvsClockFrequencyIsLockedProc(pid, PSVS_LOCK_DEVICE_CPU) || clock > PSVS_CLOCK_MAGIC) {
-		if (clock > PSVS_CLOCK_MAGIC)
-			clock -= PSVS_CLOCK_MAGIC;
+	if (psvsClockFrequencyIsLockedProc(pid, PSVS_LOCK_DEVICE_CPU) && clock <= PSVS_CLOCK_MAGIC)
+		return SCE_OK;
+	if (clock > PSVS_CLOCK_MAGIC)
+		clock -= PSVS_CLOCK_MAGIC;
 
-		// Clear the intermediate-clock marker whenever a new CPU request is accepted.
-		psvsClockFrequencyUnlockProc(pid, (PsvsLockDevice)PSVS_468_MHZ_KEY);
+	if (clock == 468 || clock == 500) {
+		PsvsLockDevice requested = clock == 468 ? intermediate : PSVS_500_MHZ_KEY;
 
-		if (clock == 468) {
-			// Prepare the standard 444 MHz power state before changing the ARM divider.
-			psvsClockFrequencyUnlockProc(pid, (PsvsLockDevice)PSVS_500_MHZ_KEY);
-			ret = TAI_NEXT(scePowerSetArmClockFrequency_patched, s_hookRef[5], 444);
-			if (ret != SCE_OK)
-				return ret;
+		// A missing selector must not change the current clock or its marker.
+		if (scePervasiveArmClockSelect == NULL || s_injectId[0] < 0)
+			return SCE_KERNEL_ERROR_INVALID_ARGUMENT;
 
-			if (scePervasiveArmClockSelect == NULL || s_injectId[0] < 0)
-				return SCE_KERNEL_ERROR_INVALID_ARGUMENT;
-
-			// RaanGi documents 468 MHz with ARM selector (9, 15).
-			ret = scePervasiveArmClockSelect(9, 15);
-			if (ret == SCE_OK) {
-				ret = psvsClockFrequencyLockProc(pid, (PsvsLockDevice)PSVS_468_MHZ_KEY);
-				if (ret == SCE_OK && !psvsClockFrequencyIsLockedProc(pid, (PsvsLockDevice)PSVS_468_MHZ_KEY))
-					ret = SCE_KERNEL_ERROR_INVALID_ARGUMENT;
-			}
-			if (ret != SCE_OK) {
-				// Do not leave an untracked overclock after a failed request.
-				TAI_NEXT(scePowerSetArmClockFrequency_patched, s_hookRef[5], 444);
-			}
+		// Set the standard power state before requesting a custom divider.
+		ret = TAI_NEXT(scePowerSetArmClockFrequency_patched, s_hookRef[5], 444);
+		if (ret != SCE_OK)
 			return ret;
-		}
 
-		if (clock == 500) {
-			//First set to 444 to disable auto clockdown 
+		psvsClockFrequencyUnlockProc(pid, intermediate);
+		psvsClockFrequencyUnlockProc(pid, PSVS_500_MHZ_KEY);
+		ret = clock == 468 ? scePervasiveArmClockSelect(9, 15)
+		                  : scePervasiveArmClockSelect(15, 16);
+		if (ret == SCE_OK) {
+			ret = psvsClockFrequencyLockProc(pid, requested);
+			if (ret == SCE_OK && !psvsClockFrequencyIsLockedProc(pid, requested))
+				ret = SCE_KERNEL_ERROR_INVALID_ARGUMENT;
+		}
+		if (ret != SCE_OK) {
+			psvsClockFrequencyUnlockProc(pid, requested);
 			TAI_NEXT(scePowerSetArmClockFrequency_patched, s_hookRef[5], 444);
-
-			//Write clock to KPLS
-			ret = psvsClockFrequencyLockProc(pid, PSVS_500_MHZ_KEY);
-			if (ret == SCE_OK) {
-				// Apply mul:div (15:0)
-				ret = scePervasiveArmClockSelect(15, 16 - 0);
-			}
-			
-			return ret;
 		}
-		else {
-			//Write clock to KPLS
-			psvsClockFrequencyUnlockProc(pid, PSVS_500_MHZ_KEY);
-		}
-
-		ret = TAI_NEXT(scePowerSetArmClockFrequency_patched, s_hookRef[5], clock);
+		return ret;
 	}
-		
+
+	// A rejected standard frequency leaves the old custom state intact.
+	ret = TAI_NEXT(scePowerSetArmClockFrequency_patched, s_hookRef[5], clock);
+	if (ret == SCE_OK) {
+		psvsClockFrequencyUnlockProc(pid, intermediate);
+		psvsClockFrequencyUnlockProc(pid, PSVS_500_MHZ_KEY);
+	}
 	return ret;
 }
 int scePowerSetBusClockFrequency_patched(int clock)

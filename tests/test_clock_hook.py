@@ -58,6 +58,20 @@ int main(void) {
     assert(set(468)==-1 && standard==444 && mask==0);
     s_injectId[0]=0; scePervasiveArmClockSelect=NULL;
     assert(set(468)==-1 && standard==444 && mask==0);
+    scePervasiveArmClockSelect=set_selector;
+    assert(set(500)==0 && mul==15 && divi==16 && mask==PSVS_500_MHZ_KEY);
+    power_error=1;
+    assert(set(468)==-2 && mul==15 && divi==16 && mask==PSVS_500_MHZ_KEY);
+    assert(set(333)==-2 && mul==15 && mask==PSVS_500_MHZ_KEY);
+    power_error=0; s_injectId[0]=-1;
+    assert(set(468)==-1 && mul==15 && divi==16 && mask==PSVS_500_MHZ_KEY);
+    s_injectId[0]=0;
+    assert(set(468)==0 && mul==9 && divi==15 && mask==PSVS_468_MHZ_KEY);
+    power_error=1;
+    assert(set(500)==-2 && mul==9 && divi==15 && mask==PSVS_468_MHZ_KEY);
+    assert(set(222)==-2 && mul==9 && mask==PSVS_468_MHZ_KEY);
+    power_error=0; selector_error=1;
+    assert(set(500)==-3 && standard==444 && mul==0 && mask==0);
     return 0;
 }
 """
