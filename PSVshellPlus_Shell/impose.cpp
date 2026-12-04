@@ -14,6 +14,7 @@ using namespace paf;
 
 namespace psvs
 {
+	static Impose *s_activeImpose = NULL;
 	static int32_t s_hudMode = Impose::HudMode_Off;
 	static int32_t s_hudPos = Hud::Position_UpLeft;
 	static int32_t s_cas = -0x1000;
@@ -23,6 +24,17 @@ namespace psvs
 	const int32_t k_busClock[] = { 55, 83, 111, 166, 222 };
 	const int32_t k_xbarClock[] = { 83, 111, 166 };
 
+	Impose *Impose::GetActiveForWidget(ui::Widget *widget)
+	{
+		Impose *active = s_activeImpose;
+		if (!active || !g_imposeRoot || !widget)
+			return NULL;
+		ui::Widget *current = g_imposeRoot->FindChild(0x0EE0C8AF, 0);
+		if (current != active->root)
+			return NULL;
+		return current->FindChild(widget->GetName().GetIDHash()) == widget ? active : NULL;
+	}
+
 	void Impose::ControlButtonCBFun(int32_t type, ui::Handler *self, ui::Event *e, void *userdata)
 	{
 		paf::wstring wstr;
@@ -31,8 +43,10 @@ namespace psvs
 		const int32_t *arrayPtr = NULL;
 		int32_t direction = 0;
 		int32_t currentClock = 0;
-		Impose *obj = (Impose *)userdata;
 		ui::Widget *wdg = (ui::Widget *)self;
+		Impose *obj = GetActiveForWidget(wdg);
+		if (!obj)
+			return;
 		Hud *currHud = NULL;
 		int32_t(*clockSet)(int clock) = NULL;
 		PSVSClockFrequency clock;
@@ -290,6 +304,8 @@ namespace psvs
 	void Impose::ProfileButtonCBFun(int32_t type, ui::Handler *self, ui::Event *e, void *userdata)
 	{
 		ui::Button *wdg = (ui::Button *)self;
+		if (!GetActiveForWidget(wdg))
+			return;
 		uint32_t hash = wdg->GetName().GetIDHash();
 
 		if (hash == psvs_button_impose_save) {
@@ -310,6 +326,8 @@ namespace psvs
 	void Impose::LockCBFun(int32_t type, ui::Handler *self, ui::Event *e, void *userdata)
 	{
 		ui::CheckBox *wdg = (ui::CheckBox *)self;
+		if (!GetActiveForWidget(wdg))
+			return;
 		ScePID pid = psvs::tracker::GetCurrentPID();
 		PsvsLockDevice target = PSVS_LOCK_DEVICE_NONE;
 
@@ -340,10 +358,13 @@ namespace psvs
 		paf::wstring wtext;
 		wchar_t wbuf[16];
 		uint32_t tickNow = sceKernelGetProcessTimeLow();
-		Impose *obj = (Impose *)arg;
+		Impose *obj = s_activeImpose;
+		if (!obj)
+			return;
 
 		if (tickNow - obj->oldTick > PSVS_IMPOSE_UPDATE_WINDOW_USEC) {
-			if (!g_imposeRoot->FindChild(0x0EE0C8AF)) {
+			ui::Widget *current = g_imposeRoot ? g_imposeRoot->FindChild(0x0EE0C8AF, 0) : NULL;
+			if (current != obj->root || !current->FindChild(psvs_text_impose_cpu_value)) {
 				delete obj;
 				return;
 			}
@@ -394,6 +415,17 @@ namespace psvs
 		if (currHud != NULL) {
 			currHud->SetPosition(pos);
 		}
+	}
+
+	void Impose::Attach(Plugin *plugin, ui::Box *root)
+	{
+		// Repeated Ethernet probes can target the same quick-menu view.
+		// SceShell owns the widgets; this class owns their update callback.
+		if (root->FindChild(psvs_text_impose_cpu_value))
+			return;
+
+		delete s_activeImpose;
+		s_activeImpose = new Impose(plugin, root);
 	}
 
 	Impose::Impose(Plugin *plugin, ui::Box *root)
@@ -484,75 +516,77 @@ namespace psvs
 		ui::CheckBox *box = NULL;
 
 		widget = this->root->FindChild(psvs_button_impose_cpu_down);
-		widget->AddEventCallback(ui::Button::CB_BTN_DECIDE, ControlButtonCBFun, this);
+		widget->AddEventCallback(ui::Button::CB_BTN_DECIDE, ControlButtonCBFun, NULL);
 		widget = this->root->FindChild(psvs_button_impose_cpu_up);
-		widget->AddEventCallback(ui::Button::CB_BTN_DECIDE, ControlButtonCBFun, this);
+		widget->AddEventCallback(ui::Button::CB_BTN_DECIDE, ControlButtonCBFun, NULL);
 		widget = this->root->FindChild(psvs_button_impose_gpu_down);
-		widget->AddEventCallback(ui::Button::CB_BTN_DECIDE, ControlButtonCBFun, this);
+		widget->AddEventCallback(ui::Button::CB_BTN_DECIDE, ControlButtonCBFun, NULL);
 		widget = this->root->FindChild(psvs_button_impose_gpu_up);
-		widget->AddEventCallback(ui::Button::CB_BTN_DECIDE, ControlButtonCBFun, this);
+		widget->AddEventCallback(ui::Button::CB_BTN_DECIDE, ControlButtonCBFun, NULL);
 		/*
 		widget = this->root->FindChild(psvs_button_impose_bus_down);
-		widget->AddEventCallback(ui::Button::CB_BTN_DECIDE, ControlButtonCBFun, this);
+		widget->AddEventCallback(ui::Button::CB_BTN_DECIDE, ControlButtonCBFun, NULL);
 		widget = this->root->FindChild(psvs_button_impose_bus_up);
-		widget->AddEventCallback(ui::Button::CB_BTN_DECIDE, ControlButtonCBFun, this);
+		widget->AddEventCallback(ui::Button::CB_BTN_DECIDE, ControlButtonCBFun, NULL);
 		*/
 		widget = this->root->FindChild(psvs_button_impose_xbar_down);
-		widget->AddEventCallback(ui::Button::CB_BTN_DECIDE, ControlButtonCBFun, this);
+		widget->AddEventCallback(ui::Button::CB_BTN_DECIDE, ControlButtonCBFun, NULL);
 		widget = this->root->FindChild(psvs_button_impose_xbar_up);
-		widget->AddEventCallback(ui::Button::CB_BTN_DECIDE, ControlButtonCBFun, this);
+		widget->AddEventCallback(ui::Button::CB_BTN_DECIDE, ControlButtonCBFun, NULL);
 		widget = this->root->FindChild(psvs_button_impose_hud_up);
-		widget->AddEventCallback(ui::Button::CB_BTN_DECIDE, ControlButtonCBFun, this);
+		widget->AddEventCallback(ui::Button::CB_BTN_DECIDE, ControlButtonCBFun, NULL);
 		widget = this->root->FindChild(psvs_button_impose_hud_down);
-		widget->AddEventCallback(ui::Button::CB_BTN_DECIDE, ControlButtonCBFun, this);
+		widget->AddEventCallback(ui::Button::CB_BTN_DECIDE, ControlButtonCBFun, NULL);
 		widget = this->root->FindChild(psvs_button_impose_hud_pos_up);
-		widget->AddEventCallback(ui::Button::CB_BTN_DECIDE, ControlButtonCBFun, this);
+		widget->AddEventCallback(ui::Button::CB_BTN_DECIDE, ControlButtonCBFun, NULL);
 		widget = this->root->FindChild(psvs_button_impose_hud_pos_down);
-		widget->AddEventCallback(ui::Button::CB_BTN_DECIDE, ControlButtonCBFun, this);
+		widget->AddEventCallback(ui::Button::CB_BTN_DECIDE, ControlButtonCBFun, NULL);
 		widget = this->root->FindChild(psvs_button_impose_cas_up);
-		widget->AddEventCallback(ui::Button::CB_BTN_DECIDE, ControlButtonCBFun, this);
+		widget->AddEventCallback(ui::Button::CB_BTN_DECIDE, ControlButtonCBFun, NULL);
 		widget = this->root->FindChild(psvs_button_impose_cas_down);
-		widget->AddEventCallback(ui::Button::CB_BTN_DECIDE, ControlButtonCBFun, this);
+		widget->AddEventCallback(ui::Button::CB_BTN_DECIDE, ControlButtonCBFun, NULL);
 		widget = this->root->FindChild(psvs_button_impose_delete);
-		widget->AddEventCallback(ui::Button::CB_BTN_DECIDE, ProfileButtonCBFun, this);
+		widget->AddEventCallback(ui::Button::CB_BTN_DECIDE, ProfileButtonCBFun, NULL);
 		if (psvs::tracker::GetCurrentProfile()) {
 			bt = (ui::Button *)widget;
 			bt->Enable(true);
 		}
 		widget = this->root->FindChild(psvs_button_impose_save);
-		widget->AddEventCallback(ui::Button::CB_BTN_DECIDE, ProfileButtonCBFun, this);
+		widget->AddEventCallback(ui::Button::CB_BTN_DECIDE, ProfileButtonCBFun, NULL);
 		widget = this->root->FindChild(psvs_check_box_impose_cpu_lock);
-		widget->AddEventCallback(ui::Button::CB_BTN_DECIDE, LockCBFun, this);
+		widget->AddEventCallback(ui::Button::CB_BTN_DECIDE, LockCBFun, NULL);
 		if (psvsClockFrequencyIsLockedProc(pid, PSVS_LOCK_DEVICE_CPU)) {
 			box = (ui::CheckBox *)widget;
 			box->SetCheck(true);
 		}
 		widget = this->root->FindChild(psvs_check_box_impose_gpu_lock);
-		widget->AddEventCallback(ui::Button::CB_BTN_DECIDE, LockCBFun, this);
+		widget->AddEventCallback(ui::Button::CB_BTN_DECIDE, LockCBFun, NULL);
 		if (psvsClockFrequencyIsLockedProc(pid, PSVS_LOCK_DEVICE_GPU_ES4)) {
 			box = (ui::CheckBox *)widget;
 			box->SetCheck(true);
 		}
 		/*
 		widget = this->root->FindChild(psvs_check_box_impose_bus_lock);
-		widget->AddEventCallback(ui::Button::CB_BTN_DECIDE, LockCBFun, this);
+		widget->AddEventCallback(ui::Button::CB_BTN_DECIDE, LockCBFun, NULL);
 		if (psvsClockFrequencyIsLockedProc(pid, PSVS_LOCK_DEVICE_BUS)) {
 			box = (ui::CheckBox *)widget;
 			box->SetCheck(true);
 		}
 		*/
 		widget = this->root->FindChild(psvs_check_box_impose_xbar_lock);
-		widget->AddEventCallback(ui::Button::CB_BTN_DECIDE, LockCBFun, this);
+		widget->AddEventCallback(ui::Button::CB_BTN_DECIDE, LockCBFun, NULL);
 		if (psvsClockFrequencyIsLockedProc(pid, PSVS_LOCK_DEVICE_GPU_XBAR)) {
 			box = (ui::CheckBox *)widget;
 			box->SetCheck(true);
 		}
 
-		common::MainThreadCallList::Register(Update, this);
+		common::MainThreadCallList::Register(Update, NULL);
 	}
 
 	Impose::~Impose()
 	{
-		common::MainThreadCallList::Unregister(Update, this);
+		common::MainThreadCallList::Unregister(Update, NULL);
+		if (s_activeImpose == this)
+			s_activeImpose = NULL;
 	}
 }

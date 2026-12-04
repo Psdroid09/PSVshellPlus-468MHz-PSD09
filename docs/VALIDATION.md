@@ -12,3 +12,10 @@ Before release:
 - Test with CapUnlocker only after independent baseline passes. Stop if GPU crash, reboot, overheating or incorrect clocks occur.
 
 The development pair is compiled. It is not yet a hardware-verified release.
+
+## HUD and menu lifecycle
+
+- In a game, switch Off → Micro → Mini → Full → Dev → Off repeatedly. Check that FPS and CPU labels refresh and that the Dev monitor stops when leaving Dev.
+- Open and close the quick menu repeatedly and switch between LiveArea and the game. Check for one set of controls and normal FPS target changes.
+- Repeat 20 times, close the HUD and quick menu, then compare shell memory from an independent monitor after resources have had time to settle. Look for sustained growth across multiple batches, not a single difference from loading or caching.
+- This branch does not validate hot-unloading the taiHEN modules. To replace or disable this plugin, use the normal reboot workflow.

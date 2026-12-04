@@ -49,7 +49,7 @@ void coreSetImposeTask(void *arg)
 	if (!box)
 		return;
 
-	new psvs::Impose(g_corePlugin, box);
+	psvs::Impose::Attach(g_corePlugin, box);
 
 	s_imposeOpened = false;
 
@@ -104,6 +104,8 @@ void coreInitPlugin()
 	pluginParam.start_func = corePluginStartCb;
 
 	Plugin::LoadSync(pluginParam);
+	if (!g_corePlugin)
+		return;
 
 	psvs::Profile::Init();
 

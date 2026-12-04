@@ -137,6 +137,9 @@ namespace tracker
 
 	void Init()
 	{
+		if (s_currAppName)
+			return;
+
 		s_currPid = sceKernelGetProcessId();
 		s_currAppName = new paf::wstring(L"main");
 		psvsSetClockingPid(s_currPid);
@@ -153,7 +156,8 @@ namespace tracker
 		}
 
 		SceUID cbid = sceKernelCreateCallback("PSVshellPlus_PCB", 0, PowerCallback, NULL);
-		scePowerRegisterCallback(cbid);
+		if (cbid >= 0 && scePowerRegisterCallback(cbid) < 0)
+			sceKernelDeleteCallback(cbid);
 
 		common::MainThreadCallList::Register(Update, NULL);
 	}

@@ -53,7 +53,14 @@ namespace psvs
 			break;
 		}
 
-		psvsSetFpsCounterTarget(tracker::GetFpsCounterTarget());
+		UpdateFpsCounterTarget();
+	}
+
+	void Hud::UpdateFpsCounterTarget()
+	{
+		const int32_t target = tracker::GetFpsCounterTarget();
+		if (fpsTarget.Take(target))
+			psvsSetFpsCounterTarget(target);
 	}
 
 	Hud::~Hud()
@@ -114,15 +121,15 @@ namespace psvs
 
 	void HudMicro::Update(void *arg)
 	{
-		paf::wstring wtext;
-		wchar_t wbuf[6];
 		HudMicro *obj = (HudMicro *)arg;
 
 		//Update FPS
-		psvsSetFpsCounterTarget(tracker::GetFpsCounterTarget());
+		obj->UpdateFpsCounterTarget();
 		int32_t fps = psvsGetFps();
 
 		if (fps != obj->oldFps) {
+			paf::wstring wtext;
+			wchar_t wbuf[6];
 			sce_paf_swprintf(wbuf, 6, L"%d", fps);
 			wtext = wbuf;
 			obj->fps->SetString(wtext);
@@ -190,7 +197,7 @@ namespace psvs
 		HudMini *obj = (HudMini *)arg;
 
 		//Update FPS
-		psvsSetFpsCounterTarget(tracker::GetFpsCounterTarget());
+		obj->UpdateFpsCounterTarget();
 		int32_t fps = psvsGetFps();
 
 		if (fps != obj->oldFps) {
@@ -202,20 +209,23 @@ namespace psvs
 
 		obj->oldFps = fps;
 
-		//Update CPU
-		psvsGetCpu(&cpu);
+		// Keep sampling at the original cadence, but don't rewrite unchanged labels.
+		if (psvsGetCpu(&cpu) != SCE_OK)
+			return;
 
 		for (int i = 0; i < SCE_KERNEL_MAX_CPU; i++) {
-			sce_paf_swprintf(wbuf, 16, L" %d%%", cpu.avg[i]);
-			wtext = wbuf;
-			obj->cpuAvg[i]->SetString(wtext);
-			//obj->cpuAvg[i]->SetColor(ui::Text::ColorType_Text, 1, LengthOfValue(cpu.avg[i]), &ScaleColor(cpu.avg[i], 0, 100));
+			if (obj->cpuAvgValue[i].Take(cpu.avg[i])) {
+				sce_paf_swprintf(wbuf, 16, L" %d%%", cpu.avg[i]);
+				wtext = wbuf;
+				obj->cpuAvg[i]->SetString(wtext);
+			}
 		}
 
-		sce_paf_swprintf(wbuf, 16, L" %d%%", cpu.peak);
-		wtext = wbuf;
-		obj->cpuPeak->SetString(wtext);
-		//obj->cpuPeak->SetColor(ui::Text::ColorType_Text, 1, LengthOfValue(cpu.peak), &ScaleColor(cpu.peak, 0, 100));
+		if (obj->cpuPeakValue.Take(cpu.peak)) {
+			sce_paf_swprintf(wbuf, 16, L" %d%%", cpu.peak);
+			wtext = wbuf;
+			obj->cpuPeak->SetString(wtext);
+		}
 	}
 
 	HudFull::HudFull() : HudMini::HudMini(Hud::BaseType_Full), oldMem()
@@ -344,6 +354,7 @@ namespace psvs
 		this->oldVnz.average = __INT_MAX__;
 		this->oldVnz.peak = __INT_MAX__;
 		this->vnzNeedUpdate = false;
+		this->vnzRunning = false;
 		this->memTickCommon = 0;
 		this->memTickVnzUpd = 0;
 		this->memTickBat = 0;
@@ -384,6 +395,8 @@ namespace psvs
 	HudDev::~HudDev()
 	{
 		common::MainThreadCallList::Unregister(Update, this);
+		if (vnzRunning)
+			sceCodecEnginePmonStop();
 	}
 
 	void HudDev::SetPosition(Position pos)
@@ -422,11 +435,11 @@ namespace psvs
 		HudDev *obj = (HudDev *)arg;
 
 		if (tickNow - obj->memTickVnzUpd > PSVS_VNZ_UPDATE_WINDOW_USEC) {
-			//Update Venezia
+			// Stop the monitor when its owning HUD is later destroyed.
 			sceCodecEnginePmonStop();
 			obj->vnzNeedUpdate = psvsGetVeneziaInfo(&obj->pendingVnz) == SCE_OK;
 			sceCodecEnginePmonReset();
-			sceCodecEnginePmonStart();
+			obj->vnzRunning = sceCodecEnginePmonStart() == SCE_OK;
 			obj->memTickVnzUpd = tickNow;
 		}
 

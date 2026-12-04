@@ -64,6 +64,11 @@ namespace psvs
 		static Hud::Position GetHudPosition();
 		static void SetHudPosition(Hud::Position pos);
 
+		static void Attach(paf::Plugin *plugin, paf::ui::Box *root);
+
+	private:
+
+		static Impose *GetActiveForWidget(paf::ui::Widget *widget);
 		Impose(paf::Plugin *plugin, paf::ui::Box *root);
 
 		~Impose();

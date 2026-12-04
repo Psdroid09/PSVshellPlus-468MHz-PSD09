@@ -2,6 +2,7 @@
 
 #include <kernel.h>
 #include <paf.h>
+#include "hud_value.h"
 
 namespace psvs
 {
@@ -46,6 +47,11 @@ namespace psvs
 
 		paf::ui::Widget *root;
 		paf::ui::Scene *coreRoot;
+		void UpdateFpsCounterTarget();
+
+	private:
+
+		HudValue fpsTarget;
 
 	};
 
@@ -102,6 +108,8 @@ namespace psvs
 		paf::ui::Text *fps;
 
 		int32_t oldFps;
+		HudValue cpuAvgValue[SCE_KERNEL_MAX_CPU];
+		HudValue cpuPeakValue;
 	};
 
 	class HudFull : public HudMini
@@ -199,6 +207,7 @@ namespace psvs
 		uint32_t memTickVnzUpd;
 		uint32_t memTickBat;
 		bool vnzNeedUpdate;
+		bool vnzRunning;
 		PSVSMem oldMem;
 		PSVSVenezia oldVnz;
 		PSVSVenezia pendingVnz;
