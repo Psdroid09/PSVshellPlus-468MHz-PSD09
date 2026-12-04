@@ -20,14 +20,14 @@ namespace tracker
 {
 	static int32_t s_currAppId = -1;
 	static ScePID s_currPid = -1;
-	static wstring *s_currAppName = NULL;
+	static paf::wstring *s_currAppName = NULL;
 	static uint32_t s_tickOld = 0;
 	static int32_t s_fpsTarget = PSVS_FPS_COUNTER_TARGET_SHFB;
 	static psvs::Profile *s_currProfile = NULL;
 
 	void Update(void *arg)
 	{
-		char name[32];
+		char name[32] = { 0 };
 		int32_t appId = -1;
 		uint32_t tickNow = sceKernelGetProcessTimeLow();
 		bool appChanged = false;
@@ -36,8 +36,13 @@ namespace tracker
 			appId = sceAppMgrGetAppIdByAppId(SCE_APPMGR_APP_ID_ACTIVE);
 			if (appId > 0) {
 				if (s_currAppId != appId) {
-					s_currPid = sceAppMgrGetProcessIdByAppIdForShell(appId);
-					sceAppMgrGetNameById(sceAppMgrGetProcessIdByAppIdForShell(appId), name);
+					ScePID pid = sceAppMgrGetProcessIdByAppIdForShell(appId);
+					if (pid < 0 || sceAppMgrGetNameById(pid, name) < 0) {
+						s_tickOld = tickNow;
+						return;
+					}
+					name[sizeof(name) - 1] = 0;
+					s_currPid = pid;
 					common::Utf8ToUtf16(name, s_currAppName);
 					if (sceAppMgrGetAppIdByAppId(SCE_APPMGR_APP_ID_GAME) != appId) {
 						s_fpsTarget = PSVS_FPS_COUNTER_TARGET_SHFB;
@@ -83,7 +88,7 @@ namespace tracker
 		}
 	}
 
-	wstring *GetCurrentAppName()
+	paf::wstring *GetCurrentAppName()
 	{
 		return s_currAppName;
 	}
@@ -95,7 +100,9 @@ namespace tracker
 
 	void ReloadCurrentProfile()
 	{
-		s_currProfile = psvs::Profile::Load();
+		psvs::Profile *nextProfile = psvs::Profile::Load();
+		delete s_currProfile;
+		s_currProfile = nextProfile;
 	}
 
 	psvs::Profile *GetCurrentProfile()
@@ -131,7 +138,7 @@ namespace tracker
 	void Init()
 	{
 		s_currPid = sceKernelGetProcessId();
-		s_currAppName = new wstring(L"main");
+		s_currAppName = new paf::wstring(L"main");
 		psvsSetClockingPid(s_currPid);
 		s_currProfile = psvs::Profile::Load();
 		if (s_currProfile) {

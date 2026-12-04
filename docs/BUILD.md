@@ -3,9 +3,9 @@
 ## Status
 
 - Host regression tests passed for commit cf1890ffcd4cbf549a7b764e8ce50e206829b0d8: https://github.com/Psdroid09/PSVshellPlus-468MHz-PSD09/actions/runs/47420535653
-- No Vita binaries have been built or verified. The 468 MHz selector comes from RaanGi's fork; an upstream discussion also identifies 468 MHz as the plausible extra clock: https://github.com/Electry/PSVshell/pull/28#issuecomment-1472738748
+- Both Vita binaries were built from the open VitaSDK route and passed container and linkage checks; neither has been tested on hardware. The 468 MHz selector comes from RaanGi's fork; an upstream discussion also identifies 468 MHz as the plausible extra clock: https://github.com/Electry/PSVshell/pull/28#issuecomment-1472738748
 - Host tests mock the selector and cannot establish its physical clock rate. RaanGi and GrapheneCt use different multiplier values for 500 MHz, so this must be measured independently.
-- The original projects use Sony SDK/PAF headers, proprietary compiler tools, and a PSVita Visual Studio platform. A public PAF installer exists (https://github.com/Princess-of-Sleeping/vitasdk-paf-component), but the full port has not been implemented.
+- The original projects use Sony SDK/PAF headers, proprietary compiler tools, and a PSVita Visual Studio platform. A public PAF installer exists (https://github.com/Princess-of-Sleeping/vitasdk-paf-component), and the [Linux build](../tools/vitasdk/README.md) uses it to compile both modules without changing the original Visual Studio projects.
 
 ## Build using an authorized existing SDK
 

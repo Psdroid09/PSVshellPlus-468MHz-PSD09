@@ -37,17 +37,17 @@ namespace psvs
 		case BaseType_Mini:
 			g_corePlugin->TemplateOpen(coreRoot, psvs_template_hud_bg_mini, tmpParam);
 			this->root = coreRoot->GetChild(coreRoot->GetChildrenNum() - 1);
-			this->root->Show(common::transition::Type_Fadein1);
+			this->root->Show(static_cast<common::transition::Type>(0));
 			break;
 		case BaseType_Full:
 			g_corePlugin->TemplateOpen(coreRoot, psvs_template_hud_bg_full, tmpParam);
 			this->root = coreRoot->GetChild(coreRoot->GetChildrenNum() - 1);
-			this->root->Show(common::transition::Type_Fadein1);
+			this->root->Show(static_cast<common::transition::Type>(0));
 			break;
 		case BaseType_Dev:
 			g_corePlugin->TemplateOpen(coreRoot, psvs_template_hud_bg_dev, tmpParam);
 			this->root = coreRoot->GetChild(coreRoot->GetChildrenNum() - 1);
-			this->root->Show(common::transition::Type_Fadein1);
+			this->root->Show(static_cast<common::transition::Type>(0));
 			break;
 		default:
 			break;
@@ -114,7 +114,7 @@ namespace psvs
 
 	void HudMicro::Update(void *arg)
 	{
-		wstring wtext;
+		paf::wstring wtext;
 		wchar_t wbuf[6];
 		HudMicro *obj = (HudMicro *)arg;
 
@@ -184,7 +184,7 @@ namespace psvs
 
 	void HudMini::Update(void *arg)
 	{
-		wstring wtext;
+		paf::wstring wtext;
 		wchar_t wbuf[16];
 		PSVSCpu cpu;
 		HudMini *obj = (HudMini *)arg;
@@ -218,7 +218,7 @@ namespace psvs
 		//obj->cpuPeak->SetColor(ui::Text::ColorType_Text, 1, LengthOfValue(cpu.peak), &ScaleColor(cpu.peak, 0, 100));
 	}
 
-	HudFull::HudFull() : HudMini::HudMini(Hud::BaseType_Full)
+	HudFull::HudFull() : HudMini::HudMini(Hud::BaseType_Full), oldMem()
 	{
 		Plugin::TemplateOpenParam tmpParam;
 
@@ -278,14 +278,15 @@ namespace psvs
 
 	void HudFull::Update(void *arg)
 	{
-		wstring wtext;
+		paf::wstring wtext;
 		PSVSMem mem;
 		uint32_t tickNow = sceKernelGetProcessTimeLow();
 		HudFull *obj = (HudFull *)arg;
 
 		if (tickNow - obj->memTick > PSVS_FULL_UPDATE_WINDOW_USEC) {
 			//Update memory
-			psvsGetMem(s_casShift, &mem);
+			if (psvsGetMem(s_casShift, &mem) != SCE_OK)
+				mem = obj->oldMem;
 
 			if (obj->oldMem.mainTotal != mem.mainTotal || obj->oldMem.mainFree != mem.mainFree)
 				SetMemLabel(mem.mainTotal - mem.mainFree, mem.mainTotal, obj->ramUsed, obj->ramTotal);
@@ -306,7 +307,7 @@ namespace psvs
 
 	void HudFull::SetMemLabel(uint32_t used, uint32_t total, paf::ui::Text *usedText, paf::ui::Text *totalText)
 	{
-		wstring wtext;
+		paf::wstring wtext;
 		wchar_t wbuf[32];
 		math::v4 green(0.0f, 1.0f, 0.0f, 1.0f);
 
@@ -324,7 +325,7 @@ namespace psvs
 		//totalText->SetColor(ui::Text::ColorType_Text, 1, LengthOfValue(totalValue), &green);
 	}
 
-	HudDev::HudDev() : HudMini::HudMini(Hud::BaseType_Dev)
+	HudDev::HudDev() : HudMini::HudMini(Hud::BaseType_Dev), oldMem(), oldVnz(), pendingVnz(), oldBat()
 	{
 		Plugin::TemplateOpenParam tmpParam;
 
@@ -361,7 +362,7 @@ namespace psvs
 		this->batCur = (ui::Text *)this->root->FindChild(psvs_text_bat_cur);
 
 		if (SCE_PAF_IS_DOLCE) {
-			wstring wtext = L"DOLCE";
+			paf::wstring wtext = L"DOLCE";
 			this->batCur->SetString(wtext);
 		}
 
@@ -413,10 +414,9 @@ namespace psvs
 
 	void HudDev::Update(void *arg)
 	{
-		wstring wtext;
+		paf::wstring wtext;
 		wchar_t wbuf[16];
 		PSVSMem mem;
-		PSVSVenezia vnz;
 		PSVSBattery bat;
 		uint32_t tickNow = sceKernelGetProcessTimeLow();
 		HudDev *obj = (HudDev *)arg;
@@ -424,16 +424,16 @@ namespace psvs
 		if (tickNow - obj->memTickVnzUpd > PSVS_VNZ_UPDATE_WINDOW_USEC) {
 			//Update Venezia
 			sceCodecEnginePmonStop();
-			psvsGetVeneziaInfo(&vnz);
+			obj->vnzNeedUpdate = psvsGetVeneziaInfo(&obj->pendingVnz) == SCE_OK;
 			sceCodecEnginePmonReset();
 			sceCodecEnginePmonStart();
-			obj->vnzNeedUpdate = true;
 			obj->memTickVnzUpd = tickNow;
 		}
 
 		if (!SCE_PAF_IS_DOLCE && (tickNow - obj->memTickBat > PSVS_BAT_UPDATE_WINDOW_USEC)) {
 			//Update battery
-			psvsGetBatteryInfo(&bat);
+			if (psvsGetBatteryInfo(&bat) != SCE_OK)
+				bat = obj->oldBat;
 
 			if (obj->oldBat.current != bat.current) {
 				sce_paf_swprintf(wbuf, 16, L" %d mA", bat.current);
@@ -448,6 +448,7 @@ namespace psvs
 		if (tickNow - obj->memTickCommon > PSVS_FULL_UPDATE_WINDOW_USEC) {
 
 			if (obj->vnzNeedUpdate) {
+				const PSVSVenezia &vnz = obj->pendingVnz;
 				if (obj->oldVnz.core0 != vnz.core0) {
 					sce_paf_swprintf(wbuf, 16, L" %d%%", vnz.core0);
 					wtext = wbuf;
@@ -493,11 +494,13 @@ namespace psvs
 					wtext = wbuf;
 					obj->vnzPeak->SetString(wtext);
 				}
+				obj->oldVnz = vnz;
 				obj->vnzNeedUpdate = SCE_FALSE;
 			}
 
 			//Update memory
-			psvsGetMem(s_casShift, &mem);
+			if (psvsGetMem(s_casShift, &mem) != SCE_OK)
+				mem = obj->oldMem;
 
 			if (obj->oldMem.mainTotal != mem.mainTotal || obj->oldMem.mainFree != mem.mainFree)
 				SetMemLabel(mem.mainTotal - mem.mainFree, mem.mainTotal, obj->ramUsed, obj->ramTotal);
@@ -513,13 +516,12 @@ namespace psvs
 
 			obj->memTickCommon = tickNow;
 			obj->oldMem = mem;
-			obj->oldVnz = vnz;
 		}
 	}
 
 	void HudDev::SetMemLabel(uint32_t used, uint32_t total, paf::ui::Text *usedText, paf::ui::Text *totalText)
 	{
-		wstring wtext;
+		paf::wstring wtext;
 		wchar_t wbuf[32];
 		math::v4 green(0.0f, 1.0f, 0.0f, 1.0f);
 

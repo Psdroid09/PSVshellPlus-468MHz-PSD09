@@ -88,7 +88,7 @@ SceVoid psvsSetFpsCounterTarget(SceInt32 target);
 SceInt32 psvsClockFrequencyLockProc(ScePID pid, PsvsLockDevice type);
 SceInt32 psvsClockFrequencyUnlockProc(ScePID pid, PsvsLockDevice type);
 SceBool psvsClockFrequencyIsLockedProc(ScePID pid, PsvsLockDevice type);
-SceInt32 psvsSetRecommendedCasShift(char *name, SceInt32 namelen);
+SceInt32 psvsSetRecommendedCasShift(const char *name, SceInt32 namelen);
 SceVoid psvsSetClockingPid(SceUID pid);
 SceInt32 psvsGetVeneziaInfo(PSVSVenezia *data);
 SceInt32 psvsGetBatteryInfo(PSVSBattery *data);

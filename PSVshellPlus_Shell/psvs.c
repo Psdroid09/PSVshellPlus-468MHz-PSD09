@@ -2,6 +2,12 @@
 
 #include "psvs.h"
 
+#ifdef PSVS_VITASDK
+#define PSVS_IDLE_CLOCK(info, i) ((info).cpuInfo[i].idleClock)
+#else
+#define PSVS_IDLE_CLOCK(info, i) ((info).cpuInfo[i].idleClock.quad)
+#endif
+
 #define PSVS_PERF_CPU_SAMPLERATE 500 * 1000
 #define PSVS_PERF_PEAK_SAMPLES 10
 
@@ -21,19 +27,23 @@ SceVoid psvsCalcCpu()
 	SceUInt32 tickDiff = tickNow - g_perfTickLast;
 	SceUInt32 tickQDiff = tickNow - g_perfTickQLast;
 
+	if (tickQDiff == 0)
+		return;
+
 	SceKernelSystemInfo info;
 	info.size = sizeof(SceKernelSystemInfo);
-	sceKernelGetSystemInfo(&info);
+	if (sceKernelGetSystemInfo(&info) != SCE_OK)
+		return;
 
 	// Calculate AVG CPU usage
 	if (tickDiff >= PSVS_PERF_CPU_SAMPLERATE) {
 		for (int i = 0; i < 4; i++) {
-			g_perfUsage[i] = (int)(100.0f - ((info.cpuInfo[i].idleClock.quad - g_perfIdleClockLast[i]) / (float)tickDiff) * 100);
+			g_perfUsage[i] = (int)(100.0f - ((PSVS_IDLE_CLOCK(info, i) - g_perfIdleClockLast[i]) / (float)tickDiff) * 100);
 			if (g_perfUsage[i] < 0)
 				g_perfUsage[i] = 0;
 			if (g_perfUsage[i] > 100)
 				g_perfUsage[i] = 100;
-			g_perfIdleClockLast[i] = info.cpuInfo[i].idleClock.quad;
+			g_perfIdleClockLast[i] = PSVS_IDLE_CLOCK(info, i);
 		}
 
 		g_perfTickLast = tickNow;
@@ -42,10 +52,10 @@ SceVoid psvsCalcCpu()
 	// Calculate peak ST CPU usage
 	SceInt32 maxUsage = 0;
 	for (int i = 0; i < 4; i++) {
-		int usage = (int)(100.0f - ((info.cpuInfo[i].idleClock.quad - g_perfIdleClockQLast[i]) / (float)tickQDiff) * 100);
+		int usage = (int)(100.0f - ((PSVS_IDLE_CLOCK(info, i) - g_perfIdleClockQLast[i]) / (float)tickQDiff) * 100);
 		if (usage > maxUsage)
 			maxUsage = usage;
-		g_perfIdleClockQLast[i] = info.cpuInfo[i].idleClock.quad;
+		g_perfIdleClockQLast[i] = PSVS_IDLE_CLOCK(info, i);
 	}
 	if (maxUsage < 0)
 		maxUsage = 0;

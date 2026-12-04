@@ -58,8 +58,8 @@ psvs::Profile::~Profile()
 
 psvs::Profile *psvs::Profile::Load()
 {
-	string path = PSVS_PROFILES_DIR;
-	string path2;
+	paf::string path = PSVS_PROFILES_DIR;
+	paf::string path2;
 	Profile *prof = NULL;
 
 	common::Utf16ToUtf8(*psvs::tracker::GetCurrentAppName(), &path2);
@@ -80,8 +80,8 @@ psvs::Profile *psvs::Profile::Load()
 
 void psvs::Profile::Delete()
 {
-	string path = PSVS_PROFILES_DIR;
-	string path2;
+	paf::string path = PSVS_PROFILES_DIR;
+	paf::string path2;
 
 	common::Utf16ToUtf8(*psvs::tracker::GetCurrentAppName(), &path2);
 
@@ -94,8 +94,8 @@ void psvs::Profile::Save()
 {
 	LocalFile file;
 	LocalFile::OpenArg oarg;
-	string path = PSVS_PROFILES_DIR;
-	string path2;
+	paf::string path = PSVS_PROFILES_DIR;
+	paf::string path2;
 
 	common::Utf16ToUtf8(*psvs::tracker::GetCurrentAppName(), &path2);
 

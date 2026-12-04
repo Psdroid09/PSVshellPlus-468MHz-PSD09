@@ -13,7 +13,7 @@ int (*sceSysconGetBatteryCurrent)(SceInt32 *);
 
 static tai_hook_ref_t s_hookRef[20];
 static SceUID s_hookId[20];
-static SceUID s_injectId[1];
+static SceUID s_injectId[1] = { -1 };
 
 static SceInt32 s_fpsCounterTarget = -1;
 
@@ -253,8 +253,9 @@ int __module_start(SceSize args, const void * argp)
 	*/
 
 	const SceUInt8 nop[] = { 0x00, 0xBF };
-	s_injectId[0] = taiInjectAbsForKernel(KERNEL_PID,
-		(void *)((uintptr_t)scePervasiveArmClockSelect + 0x1D), &nop, 2);
+	if (scePervasiveArmClockSelect != NULL)
+		s_injectId[0] = taiInjectAbsForKernel(KERNEL_PID,
+			(void *)((uintptr_t)scePervasiveArmClockSelect + 0x1D), &nop, 2);
 
 	return SCE_KERNEL_START_SUCCESS;
 }

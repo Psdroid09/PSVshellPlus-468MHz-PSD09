@@ -201,6 +201,7 @@ namespace psvs
 		bool vnzNeedUpdate;
 		PSVSMem oldMem;
 		PSVSVenezia oldVnz;
+		PSVSVenezia pendingVnz;
 		PSVSBattery oldBat;
 	};
 

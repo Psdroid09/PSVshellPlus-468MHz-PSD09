@@ -25,21 +25,24 @@ SceInt32 psvsGetFps()
 	return sceAtomicLoad32AcqRel(&s_perfFps);
 }
 
-SceInt32 psvsSetRecommendedCasShift(char *name, SceInt32 namelen)
+SceInt32 psvsSetRecommendedCasShift(const char *name, SceInt32 namelen)
 {
-	char appName[10];
+	char appName[11] = { 0 };
 	SceKernelPhyMemPart *memPart = NULL;
 
-	if (namelen > sizeof(appName) || name == NULL)
+	if (namelen <= 0 || namelen >= (SceInt32)sizeof(appName) || name == NULL)
 		return SCE_KERNEL_ERROR_INVALID_ARGUMENT;
 
-	sceKernelStrncpyFromUser(appName, name, namelen);
+	SceInt32 copied = sceKernelStrncpyFromUser(appName, (char *)name, namelen);
+	if (copied < 0)
+		return copied;
 
 	SceUInt32 sysrootCas = sceKernelSysrootGetCurrentAddressSpaceCB();
 	SceUInt32 sysrootCasSearch = sysrootCas;
 	SceInt32 shift = 0;
 	SceUInt32 searchType = -1;
-	SceInt32 iAppName = *(SceInt32 *)appName;
+	SceInt32 iAppName;
+	memcpy(&iAppName, appName, sizeof(iAppName));
 
 	if (iAppName == 0x6E69616D) { // "main"
 		searchType = SCE_KERNEL_PARTITION_MEMTYPE_MAIN | SCE_KERNEL_PARTITION_OWNER_SYSTEM;
@@ -76,6 +79,8 @@ SceInt32 psvsGetMem(SceInt32 casShift, PSVSMem *mem)
 {
 	if (!mem)
 		return SCE_KERNEL_ERROR_INVALID_ARGUMENT;
+	if (!sceKernelGetPhyMemPartInfoCore)
+		return SCE_KERNEL_ERROR_UNSUP;
 
 	PSVSMem kmemUsage;
 	ScePhyMemPartInfoCore info;
@@ -164,7 +169,7 @@ SceVoid psvsCalcFps()
 
 SceInt32 psvsGetVeneziaInfo(PSVSVenezia *data)
 {
-	PSVSVenezia kdata;
+	PSVSVenezia kdata = { 0 };
 	SceInt32 ret = SCE_KERNEL_ERROR_UNSUP;
 
 	if (!data)
@@ -180,6 +185,8 @@ SceInt32 psvsGetVeneziaInfo(PSVSVenezia *data)
 
 	if (_sceVeneziaGetProcessorLoad)
 		ret = _sceVeneziaGetProcessorLoad(&kdata);
+	if (ret < 0)
+		memset(&kdata, 0, sizeof(kdata));
 
 	sceKernelCopyToUser(data, &kdata, sizeof(PSVSVenezia));
 
@@ -192,7 +199,8 @@ SceInt32 psvsGetBatteryInfo(PSVSBattery *data)
 	SceInt32 ret = SCE_KERNEL_ERROR_UNSUP;
 
 	kdata.current = 0;
-	ret = sceSysconGetBatteryCurrent(&kdata.current);
+	if (sceSysconGetBatteryCurrent)
+		ret = sceSysconGetBatteryCurrent(&kdata.current);
 	kdata.current = -kdata.current;
 
 	sceKernelCopyToUser(data, &kdata, sizeof(PSVSBattery));

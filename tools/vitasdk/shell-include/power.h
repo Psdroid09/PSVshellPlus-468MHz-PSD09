@@ -1,0 +1,2 @@
+#include <psp2/power.h>
+#define SCE_POWER_CALLBACKARG_RESERVED_23 0x00800000

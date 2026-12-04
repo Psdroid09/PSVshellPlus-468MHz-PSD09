@@ -17,10 +17,22 @@ ui::ScrollView *g_imposeRoot = NULL;
 
 static bool s_imposeOpened = false;
 
+#ifndef PSVS_VITASDK
 extern "C"
 {
 	SceUID _vshKernelSearchModuleByName(const char *, int *);
 }
+#endif
+
+#ifdef PSVS_VITASDK
+template<typename Fn>
+static Fn NextHook(tai_hook_ref_t ref)
+{
+	const struct _tai_hook_user *current = reinterpret_cast<const struct _tai_hook_user *>(ref);
+	const struct _tai_hook_user *next = reinterpret_cast<const struct _tai_hook_user *>(current->next);
+	return reinterpret_cast<Fn>(next ? next->func : current->old);
+}
+#endif
 
 void corePluginStartCb(Plugin *plugin)
 {
@@ -46,7 +58,7 @@ void coreSetImposeTask(void *arg)
 
 void coreSetImpose(bool enable)
 {
-	if (enable && !s_imposeOpened) {
+	if (enable && g_corePlugin && g_imposeRoot && !s_imposeOpened) {
 		common::MainThreadCallList::Register(coreSetImposeTask, NULL);
 		s_imposeOpened = true;
 	}
@@ -109,7 +121,11 @@ extern "C" {
 	bool paf_system_SupportsWiredEthernet_patched()
 	{
 		coreSetImpose(true);
+		#ifdef PSVS_VITASDK
+		return NextHook<bool (*)()>(s_hookRef[1])();
+#else
 		return TAI_NEXT(paf_system_SupportsWiredEthernet_patched, s_hookRef[1]);
+#endif
 	}
 
 	SceInt32 sceAVConfigRegisterCallback_patched(SceUID cbid, SceInt32 a2)
@@ -122,11 +138,15 @@ extern "C" {
 			"SceShell",
 			0x3D643CE8,
 			0xB7CFFF5C,
-			paf_system_SupportsWiredEthernet_patched);
+			(const void *)paf_system_SupportsWiredEthernet_patched);
 
+#ifdef PSVS_VITASDK
+		SceInt32 result = NextHook<SceInt32 (*)(SceUID, SceInt32)>(s_hookRef[0])(cbid, a2);
+#else
+		SceInt32 result = TAI_NEXT(sceAVConfigRegisterCallback_patched, s_hookRef[0], cbid, a2);
+#endif
 		taiHookRelease(s_hookId[0], s_hookRef[0]);
-
-		return TAI_NEXT(sceAVConfigRegisterCallback_patched, s_hookRef[0], cbid, a2);
+		return result;
 	}
 
 	int __module_start(SceSize args, const void * argp)
@@ -134,7 +154,7 @@ extern "C" {
 		SceInt32 opt[2];
 
 		SceUID fd = sceIoOpen("ur0:data/PSVshell/psvshell_plugin.rco", SCE_O_RDONLY, 0);
-		if (fd <= 0)
+		if (fd < 0)
 			return SCE_KERNEL_START_NO_RESIDENT;
 
 		sceIoClose(fd);
@@ -148,9 +168,9 @@ extern "C" {
 			"SceShell",
 			0x79E0F03F,
 			0xFB5E3E74,
-			sceAVConfigRegisterCallback_patched);
+			(const void *)sceAVConfigRegisterCallback_patched);
 
-		return SCE_KERNEL_START_SUCCESS;
+		return s_hookId[0] >= 0 ? SCE_KERNEL_START_SUCCESS : SCE_KERNEL_START_NO_RESIDENT;
 	}
 
 	int __module_stop(SceSize args, const void * argp)

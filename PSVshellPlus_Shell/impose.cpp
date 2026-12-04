@@ -25,7 +25,7 @@ namespace psvs
 
 	void Impose::ControlButtonCBFun(int32_t type, ui::Handler *self, ui::Event *e, void *userdata)
 	{
-		wstring wstr;
+		paf::wstring wstr;
 		wchar_t casVal[2];
 		int32_t arraySize = 0;
 		const int32_t *arrayPtr = NULL;
@@ -36,7 +36,8 @@ namespace psvs
 		Hud *currHud = NULL;
 		int32_t(*clockSet)(int clock) = NULL;
 		PSVSClockFrequency clock;
-		psvsGetClockFrequency(&clock);
+		if (psvsGetClockFrequency(&clock) != SCE_OK)
+			return;
 			 
 		switch (wdg->GetName().GetIDHash()) {
 		case psvs_button_impose_cpu_down:
@@ -336,7 +337,7 @@ namespace psvs
 	void Impose::Update(void *arg)
 	{
 		PSVSClockFrequency clock;
-		wstring wtext;
+		paf::wstring wtext;
 		wchar_t wbuf[16];
 		uint32_t tickNow = sceKernelGetProcessTimeLow();
 		Impose *obj = (Impose *)arg;
@@ -397,7 +398,7 @@ namespace psvs
 
 	Impose::Impose(Plugin *plugin, ui::Box *root)
 	{
-		wstring wstr;
+		paf::wstring wstr;
 		wchar_t casVal[2];
 		math::v4 sz;
 		Plugin::TemplateOpenParam tmpParam;
