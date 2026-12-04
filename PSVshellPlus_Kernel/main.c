@@ -43,13 +43,10 @@ SceUID psvsGetClockingPid()
 //HOOKS
 int sceDisplaySetFrameBufInternal_patched(SceDisplayHead head, SceDisplayFrameBufType fb_idx, const SceDisplayFrameBuf *pFrameBuf, SceInt32 iUpdateTimingMode)
 {
-	if (head != sceDisplayGetPrimaryHead() || !pFrameBuf || !pFrameBuf->base)
-		goto DISPLAY_HOOK_RET;
-
-	if (fb_idx == s_fpsCounterTarget)
+	const SceInt32 target = s_fpsCounterTarget;
+	if (target >= 0 && fb_idx == target && pFrameBuf && pFrameBuf->base &&
+		head == sceDisplayGetPrimaryHead())
 		psvsCalcFps();
-
-DISPLAY_HOOK_RET:
 
 	return TAI_NEXT(sceDisplaySetFrameBufInternal_patched, s_hookRef[0], head, fb_idx, pFrameBuf, iUpdateTimingMode);
 }

@@ -19,3 +19,27 @@ The development pair is compiled. It is not yet a hardware-verified release.
 - Open and close the quick menu repeatedly and switch between LiveArea and the game. Check for one set of controls and normal FPS target changes.
 - Repeat 20 times, close the HUD and quick menu, then compare shell memory from an independent monitor after resources have had time to settle. Look for sustained growth across multiple batches, not a single difference from loading or caching.
 - This branch does not validate hot-unloading the taiHEN modules. To replace or disable this plugin, use the normal reboot workflow.
+
+## CapUnlocker 1.4 and independent CPU check
+
+Code review against [upstream CapUnlocker v1.4](https://github.com/GrapheneCt/CapUnlocker/blob/a070e966abd1965b9f63f14e785790253fbd7083/main.c):
+CapUnlocker modifies SceAppMgr and SceKernelThreadMgr, including the affinity
+check. This branch of PSVshellPlus hooks display and power routines, not the
+thread-affinity check. No direct overlapping hook was found in these sources.
+This is not a runtime or plugin-load-order guarantee.
+
+For a baseline and the combined setup, use the same console, keep non-CPU
+clocks unchanged, and turn off the HUD during timing. Boot once with only
+PSVshellPlus and then once with CapUnlocker added, changing no other plugins.
+Continue using the same PSVshellPlus version for both. Do not edit the storage
+plugins for this comparison.
+
+Use the homebrew app in `tools/vita-check`: with the app open, set the CPU in
+the Quick Menu, close the menu, pick the corresponding manual label using the
+D-pad, and press Cross. Gather medians at 444 → 468 → 500 → 468 → 444.
+Triangle requests a short thread on the fourth core and displays the CPU ID
+from inside that thread or the returned error. This reports the app's actual
+test, not whether CapUnlocker is definitely loaded or whether a game uses that
+core. Check app switching and one suspend/resume separately. A faster and
+repeatable result at 468 than at 444, and slower than at 500, supports an
+intermediate performance step; timings alone do not prove exact MHz.
