@@ -1,0 +1,29 @@
+PSVshellPlus_Kernel:
+  attributes: 6
+  version:
+    major: 1
+    minor: 0
+  main:
+    start: __module_start
+    stop: __module_stop
+  libraries:
+    PSVshellPlus_KernelForUser:
+      syscall: true
+      version: 1
+      nid: 0x0366B343
+      functions:
+        - psvsClockFrequencyIsLockedProc: 0xd61c7203
+        - psvsClockFrequencyLockProc: 0x3fb70892
+        - psvsClockFrequencyUnlockProc: 0xf1d9adef
+        - psvsGetBatteryInfo: 0xd2dbf6a5
+        - psvsGetClockFrequency: 0x3a7a3a18
+        - psvsGetFps: 0xea9f9fde
+        - psvsGetMem: 0xd018f9de
+        - psvsGetVeneziaInfo: 0x3238b5f9
+        - psvsSetArmClockFrequency: 0x698905ff
+        - psvsSetBusClockFrequency: 0x44cce133
+        - psvsSetClockingPid: 0xf299dcda
+        - psvsSetFpsCounterTarget: 0x14547b62
+        - psvsSetGpuClockFrequency: 0xc62f208e
+        - psvsSetGpuXbarClockFrequency: 0x99781bb3
+        - psvsSetRecommendedCasShift: 0xd7915088

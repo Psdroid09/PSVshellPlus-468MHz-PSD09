@@ -61,6 +61,7 @@ typedef struct ScePhyMemPartInfoCore { // size is 0x10 on FWs 0.990-3.60
 	SceUInt32 unk_C; // maybe some counter
 } ScePhyMemPartInfoCore;
 
+#ifndef PSVS_VITASDK
 typedef enum SceDisplayHead {
 	SCE_DISPLAY_HEAD_MAIN_LCD_OLED = 0,
 	SCE_DISPLAY_HEAD_HDMI = 1,
@@ -71,6 +72,8 @@ typedef enum SceDisplayFrameBufType {
 	SCE_DISPLAY_FRAMEBUF_GAME_APP = 0,
 	SCE_DISPLAY_FRAMEBUF_LIVEAREA = 1 // including HOME and PS overlays
 } SceDisplayFrameBufType;
+
+#endif
 
 typedef struct PSVSClockFrequency {
 	SceInt32 cpu;

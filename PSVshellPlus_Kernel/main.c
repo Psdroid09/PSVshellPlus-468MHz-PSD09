@@ -8,6 +8,8 @@
 #include "common.h"
 
 SceInt32 g_psvsKpls = 0;
+int (*sceKernelGetPhyMemPartInfoCore)(SceKernelPhyMemPart *, ScePhyMemPartInfoCore *);
+int (*sceSysconGetBatteryCurrent)(SceInt32 *);
 
 static tai_hook_ref_t s_hookRef[20];
 static SceUID s_hookId[20];

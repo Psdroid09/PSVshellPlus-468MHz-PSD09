@@ -54,7 +54,7 @@ SceInt32 psvsSetRecommendedCasShift(char *name, SceInt32 namelen)
 		shift = 0x1000 * i;
 		sysrootCasSearch += shift;
 
-		if (*(SceKernelPhyMemPart **)(sysrootCasSearch + 328) < 0x1000000 && *(SceKernelPhyMemPart **)(sysrootCasSearch + 328) > 0x1000) {
+		if ((uintptr_t)(*(SceKernelPhyMemPart **)(sysrootCasSearch + 328)) < 0x1000000 && (uintptr_t)(*(SceKernelPhyMemPart **)(sysrootCasSearch + 328)) > 0x1000) {
 			memPart = *(SceKernelPhyMemPart **)(sysrootCasSearch + 328);
 			if (searchType != -1) {
 				if (memPart->type == searchType)
@@ -88,9 +88,9 @@ SceInt32 psvsGetMem(SceInt32 casShift, PSVSMem *mem)
 		sysrootCas += casShift;
 	}
 
-	if (*(SceKernelPhyMemPart **)(sysrootCas + 328) < 0x1000000) {
+	if ((uintptr_t)(*(SceKernelPhyMemPart **)(sysrootCas + 328)) < 0x1000000) {
 
-		if (*(SceKernelPhyMemPart **)(sysrootCas + 328) > 0x1000) {
+		if ((uintptr_t)(*(SceKernelPhyMemPart **)(sysrootCas + 328)) > 0x1000) {
 			sceKernelGetPhyMemPartInfoCore(*(SceKernelPhyMemPart **)(sysrootCas + 328), &info);
 			PSVS_CHECK_ASSIGN(kmemUsage, mainFree, info.freeSize);
 			PSVS_CHECK_ASSIGN(kmemUsage, mainTotal, info.totalSize);
@@ -100,7 +100,7 @@ SceInt32 psvsGetMem(SceInt32 casShift, PSVSMem *mem)
 			PSVS_CHECK_ASSIGN(kmemUsage, mainTotal, 0);
 		}
 
-		if (*(SceKernelPhyMemPart **)(sysrootCas + 332) > 0x1000) {
+		if ((uintptr_t)(*(SceKernelPhyMemPart **)(sysrootCas + 332)) > 0x1000) {
 			sceKernelGetPhyMemPartInfoCore(*(SceKernelPhyMemPart **)(sysrootCas + 332), &info);
 			PSVS_CHECK_ASSIGN(kmemUsage, cdramFree, info.freeSize);
 			PSVS_CHECK_ASSIGN(kmemUsage, cdramTotal, info.totalSize);
@@ -110,7 +110,7 @@ SceInt32 psvsGetMem(SceInt32 casShift, PSVSMem *mem)
 			PSVS_CHECK_ASSIGN(kmemUsage, cdramTotal, 0);
 		}
 
-		if (*(SceKernelPhyMemPart **)(sysrootCas + 316) > 0x1000) {
+		if ((uintptr_t)(*(SceKernelPhyMemPart **)(sysrootCas + 316)) > 0x1000) {
 			sceKernelGetPhyMemPartInfoCore(*(SceKernelPhyMemPart **)(sysrootCas + 316), &info);
 			PSVS_CHECK_ASSIGN(kmemUsage, phycontFree, info.freeSize);
 			PSVS_CHECK_ASSIGN(kmemUsage, phycontTotal, info.totalSize);
@@ -120,7 +120,7 @@ SceInt32 psvsGetMem(SceInt32 casShift, PSVSMem *mem)
 			PSVS_CHECK_ASSIGN(kmemUsage, phycontTotal, 0);
 		}
 
-		if (*(SceKernelPhyMemPart **)(sysrootCas + 324) > 0x1000) {
+		if ((uintptr_t)(*(SceKernelPhyMemPart **)(sysrootCas + 324)) > 0x1000) {
 			sceKernelGetPhyMemPartInfoCore(*(SceKernelPhyMemPart **)(sysrootCas + 324), &info);
 			PSVS_CHECK_ASSIGN(kmemUsage, cdialogFree, info.freeSize);
 			PSVS_CHECK_ASSIGN(kmemUsage, cdialogTotal, info.totalSize);
