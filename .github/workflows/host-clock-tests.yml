@@ -1,0 +1,15 @@
+name: Host clock tests
+on:
+  push:
+    branches: [main, cpu-468mhz]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  clock-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tests/test_clock_hook.py

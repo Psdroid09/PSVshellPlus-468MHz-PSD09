@@ -18,7 +18,7 @@ namespace psvs
 	static int32_t s_hudPos = Hud::Position_UpLeft;
 	static int32_t s_cas = -0x1000;
 
-	const int32_t k_cpuClock[] = { 41, 83, 111, 166, 222, 333, 444, 500 };
+	const int32_t k_cpuClock[] = { 41, 83, 111, 166, 222, 333, 444, 468, 500 };
 	const int32_t k_gpuClock[] = { 41, 55, 83, 111, 166, 222 };
 	const int32_t k_busClock[] = { 55, 83, 111, 166, 222 };
 	const int32_t k_xbarClock[] = { 83, 111, 166 };

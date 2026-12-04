@@ -105,6 +105,8 @@ SceInt32 psvsGetClockFrequency(PSVSClockFrequency *clocks)
 	kclocks.cpu = scePowerGetArmClockFrequency();
 	if (psvsClockFrequencyIsLockedProc(psvsGetClockingPid(), PSVS_500_MHZ_KEY))
 		kclocks.cpu = 500;
+	else if (psvsClockFrequencyIsLockedProc(psvsGetClockingPid(), (PsvsLockDevice)PSVS_468_MHZ_KEY))
+		kclocks.cpu = 468;
 	scePowerGetGpuClockFrequencyInternal(&kclocks.gpu, &unused);
 	kclocks.xbar = scePowerGetGpuXbarClockFrequency();
 	kclocks.bus = scePowerGetBusClockFrequency();

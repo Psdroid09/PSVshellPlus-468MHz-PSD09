@@ -4,6 +4,7 @@
 
 #define PSVS_CLOCK_MAGIC	(0x4000)
 #define PSVS_500_MHZ_KEY	(65536)
+#define PSVS_468_MHZ_KEY	(131072)
 
 typedef enum {
 	PSVS_LOCK_DEVICE_NONE = 0,
