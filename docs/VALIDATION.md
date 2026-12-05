@@ -43,3 +43,9 @@ test, not whether CapUnlocker is definitely loaded or whether a game uses that
 core. Check app switching and one suspend/resume separately. A faster and
 repeatable result at 468 than at 444, and slower than at 500, supports an
 intermediate performance step; timings alone do not prove exact MHz.
+
+## Low-overhead HUD refresh
+
+- All HUD modes read FPS at most 20 times per second. Mini, Full and Dev also cap CPU statistics reads at 20 per second. Dev cycles the Venezia monitor at most 10 times per second. Memory and battery refresh rates are unchanged.
+- These limits affect the overlay's statistics, not game FPS or the per-frame FPS calculation in the kernel. The Shell continues to retarget the kernel counter when switching apps, including between overlay refreshes.
+- Check that switching between game and LiveArea still updates the FPS target, that newly opened overlays update immediately, and that toggling Dev still releases the monitor. Compare the same game area at a fixed clock, using HUD Off, Micro and Mini. The simulation verifies call limits, not how much CPU time or RAM is saved on a console.

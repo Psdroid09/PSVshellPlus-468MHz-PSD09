@@ -3,6 +3,7 @@
 #include <kernel.h>
 #include <paf.h>
 #include "hud_value.h"
+#include "hud_interval.h"
 
 namespace psvs
 {
@@ -77,6 +78,7 @@ namespace psvs
 		paf::ui::Text *fps;
 
 		int32_t oldFps;
+		HudInterval statsInterval;
 	};
 
 	class HudMini : public Hud
@@ -108,6 +110,7 @@ namespace psvs
 		paf::ui::Text *fps;
 
 		int32_t oldFps;
+		HudInterval statsInterval;
 		HudValue cpuAvgValue[SCE_KERNEL_MAX_CPU];
 		HudValue cpuPeakValue;
 	};
@@ -161,7 +164,6 @@ namespace psvs
 	{
 	public:
 
-		#define PSVS_VNZ_UPDATE_WINDOW_USEC		(1000)
 		#define PSVS_BAT_UPDATE_WINDOW_USEC		(500000)
 
 		enum Hash
@@ -204,7 +206,7 @@ namespace psvs
 		paf::ui::Text *app;
 
 		uint32_t memTickCommon;
-		uint32_t memTickVnzUpd;
+		HudInterval vnzInterval;
 		uint32_t memTickBat;
 		bool vnzNeedUpdate;
 		bool vnzRunning;

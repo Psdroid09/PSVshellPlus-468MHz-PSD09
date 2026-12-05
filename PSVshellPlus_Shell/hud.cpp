@@ -125,6 +125,9 @@ namespace psvs
 
 		//Update FPS
 		obj->UpdateFpsCounterTarget();
+		if (!obj->statsInterval.Due(sceKernelGetProcessTimeLow(), HudStatsPeriodUs))
+			return;
+
 		int32_t fps = psvsGetFps();
 
 		if (fps != obj->oldFps) {
@@ -191,13 +194,17 @@ namespace psvs
 
 	void HudMini::Update(void *arg)
 	{
+		HudMini *obj = (HudMini *)arg;
+		obj->UpdateFpsCounterTarget();
+		const uint32_t now = sceKernelGetProcessTimeLow();
+		if (!obj->statsInterval.Due(now, HudStatsPeriodUs))
+			return;
+
 		paf::wstring wtext;
 		wchar_t wbuf[16];
 		PSVSCpu cpu;
-		HudMini *obj = (HudMini *)arg;
 
-		//Update FPS
-		obj->UpdateFpsCounterTarget();
+		// The kernel still counts eligible frames at its original cadence.
 		int32_t fps = psvsGetFps();
 
 		if (fps != obj->oldFps) {
@@ -209,8 +216,8 @@ namespace psvs
 
 		obj->oldFps = fps;
 
-		// Keep sampling at the original cadence, but don't rewrite unchanged labels.
-		if (psvsGetCpu(&cpu) != SCE_OK)
+		// Sample CPU in the HUD only, and rewrite only changed labels.
+		if (psvsGetCpuAt(&cpu, now) != SCE_OK)
 			return;
 
 		for (int i = 0; i < SCE_KERNEL_MAX_CPU; i++) {
@@ -356,7 +363,6 @@ namespace psvs
 		this->vnzNeedUpdate = false;
 		this->vnzRunning = false;
 		this->memTickCommon = 0;
-		this->memTickVnzUpd = 0;
 		this->memTickBat = 0;
 
 		g_corePlugin->TemplateOpen(this->root, psvs_template_hud_dev, tmpParam);
@@ -434,13 +440,12 @@ namespace psvs
 		uint32_t tickNow = sceKernelGetProcessTimeLow();
 		HudDev *obj = (HudDev *)arg;
 
-		if (tickNow - obj->memTickVnzUpd > PSVS_VNZ_UPDATE_WINDOW_USEC) {
+		if (obj->vnzInterval.Due(tickNow, HudDevMonitorPeriodUs)) {
 			// Stop the monitor when its owning HUD is later destroyed.
 			sceCodecEnginePmonStop();
 			obj->vnzNeedUpdate = psvsGetVeneziaInfo(&obj->pendingVnz) == SCE_OK;
 			sceCodecEnginePmonReset();
 			obj->vnzRunning = sceCodecEnginePmonStart() == SCE_OK;
-			obj->memTickVnzUpd = tickNow;
 		}
 
 		if (!SCE_PAF_IS_DOLCE && (tickNow - obj->memTickBat > PSVS_BAT_UPDATE_WINDOW_USEC)) {

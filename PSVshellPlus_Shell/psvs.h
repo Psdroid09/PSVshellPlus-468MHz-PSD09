@@ -93,8 +93,7 @@ SceVoid psvsSetClockingPid(SceUID pid);
 SceInt32 psvsGetVeneziaInfo(PSVSVenezia *data);
 SceInt32 psvsGetBatteryInfo(PSVSBattery *data);
 
-SceVoid psvsCalcCpu();
-SceInt32 psvsGetCpu(PSVSCpu *cpu);
+SceInt32 psvsGetCpuAt(PSVSCpu *cpu, SceUInt32 tickNow);
 
 int _sceCodecEnginePmonStop();
 int _sceCodecEnginePmonReset();

@@ -21,9 +21,8 @@ static SceUInt32 g_perfTickQLast = 0; // Peak CPU load
 static SceUInt64 g_perfIdleClockLast[4] = { 0, 0, 0, 0 };
 static SceUInt64 g_perfIdleClockQLast[4] = { 0, 0, 0, 0 };
 
-SceVoid psvsCalcCpu()
+static SceVoid psvsCalcCpu(SceUInt32 tickNow)
 {
-	SceUInt32 tickNow = sceKernelGetProcessTimeLow();
 	SceUInt32 tickDiff = tickNow - g_perfTickLast;
 	SceUInt32 tickQDiff = tickNow - g_perfTickQLast;
 
@@ -68,12 +67,12 @@ SceVoid psvsCalcCpu()
 	g_perfTickQLast = tickNow;
 }
 
-SceInt32 psvsGetCpu(PSVSCpu *cpu)
+SceInt32 psvsGetCpuAt(PSVSCpu *cpu, SceUInt32 tickNow)
 {
 	if (!cpu)
 		return SCE_KERNEL_ERROR_INVALID_ARGUMENT;
 
-	psvsCalcCpu();
+	psvsCalcCpu(tickNow);
 
 	SceInt32 peakTotal = 0;
 	for (int i = 0; i < PSVS_PERF_PEAK_SAMPLES; i++)
