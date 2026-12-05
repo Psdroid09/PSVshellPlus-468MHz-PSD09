@@ -295,7 +295,6 @@ namespace psvs
 
 	void HudFull::Update(void *arg)
 	{
-		paf::wstring wtext;
 		PSVSMem mem;
 		uint32_t tickNow = sceKernelGetProcessTimeLow();
 		HudFull *obj = (HudFull *)arg;
@@ -433,10 +432,6 @@ namespace psvs
 
 	void HudDev::Update(void *arg)
 	{
-		paf::wstring wtext;
-		wchar_t wbuf[16];
-		PSVSMem mem;
-		PSVSBattery bat;
 		uint32_t tickNow = sceKernelGetProcessTimeLow();
 		HudDev *obj = (HudDev *)arg;
 
@@ -450,10 +445,13 @@ namespace psvs
 
 		if (!SCE_PAF_IS_DOLCE && (tickNow - obj->memTickBat > PSVS_BAT_UPDATE_WINDOW_USEC)) {
 			//Update battery
+			PSVSBattery bat;
 			if (psvsGetBatteryInfo(&bat) != SCE_OK)
 				bat = obj->oldBat;
 
 			if (obj->oldBat.current != bat.current) {
+				paf::wstring wtext;
+				wchar_t wbuf[16];
 				sce_paf_swprintf(wbuf, 16, L" %d mA", bat.current);
 				wtext = wbuf;
 				obj->batCur->SetString(wtext);
@@ -466,6 +464,8 @@ namespace psvs
 		if (tickNow - obj->memTickCommon > PSVS_FULL_UPDATE_WINDOW_USEC) {
 
 			if (obj->vnzNeedUpdate) {
+				paf::wstring wtext;
+				wchar_t wbuf[16];
 				const PSVSVenezia &vnz = obj->pendingVnz;
 				if (obj->oldVnz.core0 != vnz.core0) {
 					sce_paf_swprintf(wbuf, 16, L" %d%%", vnz.core0);
@@ -517,6 +517,7 @@ namespace psvs
 			}
 
 			//Update memory
+			PSVSMem mem;
 			if (psvsGetMem(s_casShift, &mem) != SCE_OK)
 				mem = obj->oldMem;
 

@@ -49,3 +49,9 @@ intermediate performance step; timings alone do not prove exact MHz.
 - All HUD modes read FPS at most 20 times per second. Mini, Full and Dev also cap CPU statistics reads at 20 per second. Dev cycles the Venezia monitor at most 10 times per second. Memory and battery refresh rates are unchanged.
 - These limits affect the overlay's statistics, not game FPS or the per-frame FPS calculation in the kernel. The Shell continues to retarget the kernel counter when switching apps, including between overlay refreshes.
 - Check that switching between game and LiveArea still updates the FPS target, that newly opened overlays update immediately, and that toggling Dev still releases the monitor. Compare the same game area at a fixed clock, using HUD Off, Micro and Mini. The simulation verifies call limits, not how much CPU time or RAM is saved on a console.
+
+## Quick-menu idle work
+
+- If an insertion request has not found the quick-menu widgets within 500 ms, limit widget lookups to 10 per second until found. Do not give up on a slow menu. After a successful attach, unregister the search as before and start at normal speed when the next search is scheduled.
+- With the HUD off, leave a game running, then open and close the PS menu several times. Check that controls appear promptly, do not duplicate, and update after clock changes. Repeat during a game-to-LiveArea transition.
+- Clock-label updates skip text preparation if values have not changed, and skip invalid reads. The Dev HUD avoids string construction between metric refreshes. These changes do not touch clock selection, profiles or the kernel.

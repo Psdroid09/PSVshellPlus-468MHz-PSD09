@@ -354,13 +354,10 @@ namespace psvs
 
 	void Impose::Update(void *arg)
 	{
-		PSVSClockFrequency clock;
-		paf::wstring wtext;
-		wchar_t wbuf[16];
-		uint32_t tickNow = sceKernelGetProcessTimeLow();
 		Impose *obj = s_activeImpose;
 		if (!obj)
 			return;
+		const uint32_t tickNow = sceKernelGetProcessTimeLow();
 
 		if (tickNow - obj->oldTick > PSVS_IMPOSE_UPDATE_WINDOW_USEC) {
 			ui::Widget *current = g_imposeRoot ? g_imposeRoot->FindChild(0x0EE0C8AF, 0) : NULL;
@@ -369,8 +366,16 @@ namespace psvs
 				return;
 			}
 
-			//Update clock
-			psvsGetClockFrequency(&clock);
+			obj->oldTick = tickNow;
+			PSVSClockFrequency clock;
+			if (psvsGetClockFrequency(&clock) != SCE_OK)
+				return;
+			if (obj->oldClock.cpu == clock.cpu && obj->oldClock.gpu == clock.gpu &&
+				obj->oldClock.xbar == clock.xbar)
+				return;
+
+			paf::wstring wtext;
+			wchar_t wbuf[16];
 
 			if (obj->oldClock.cpu != clock.cpu) {
 				sce_paf_swprintf(wbuf, 16, L"%d MHz", clock.cpu);
@@ -398,7 +403,6 @@ namespace psvs
 				obj->xbar->SetString(wtext);
 			}
 
-			obj->oldTick = tickNow;
 			obj->oldClock = clock;
 		}
 	}

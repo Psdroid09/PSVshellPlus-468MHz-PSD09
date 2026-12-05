@@ -9,6 +9,7 @@
 #include "tracker.h"
 #include "impose.h"
 #include "profile.h"
+#include "menu_probe.h"
 
 using namespace paf;
 
@@ -16,6 +17,7 @@ Plugin *g_corePlugin = NULL;
 ui::ScrollView *g_imposeRoot = NULL;
 
 static bool s_imposeOpened = false;
+static psvs::MenuProbe s_menuProbe;
 
 #ifndef PSVS_VITASDK
 extern "C"
@@ -45,6 +47,9 @@ void corePluginStartCb(Plugin *plugin)
 
 void coreSetImposeTask(void *arg)
 {
+	if (!s_menuProbe.Due(sceKernelGetProcessTimeLow()))
+		return;
+
 	ui::Box *box = (ui::Box *)g_imposeRoot->FindChild(0x0EE0C8AF, 0);
 	if (!box)
 		return;
@@ -59,6 +64,7 @@ void coreSetImposeTask(void *arg)
 void coreSetImpose(bool enable)
 {
 	if (enable && g_corePlugin && g_imposeRoot && !s_imposeOpened) {
+		s_menuProbe.Reset();
 		common::MainThreadCallList::Register(coreSetImposeTask, NULL);
 		s_imposeOpened = true;
 	}
